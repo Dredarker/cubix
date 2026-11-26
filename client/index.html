@@ -377,45 +377,85 @@ const joystick_base = document.getElementById("joystick-base");
 const joystick_stick = document.getElementById("joystick-stick");
 const button_jump = document.getElementById("button-jump");
 if (isMobile) { //-------------------------------------for Mobile
-	let dragging = false;
+	let joystickPointerId = null;
+	let jumpPointerId = null;
+	joystick.radius = 70;
+
 	function updateStick(x, y) {
-		const distance = Math.sqrt(x * x + y * y);
+		const distance = Math.hypot(x, y);
 		if (distance > joystick.radius) {
 			x = (x / distance) * joystick.radius;
 			y = (y / distance) * joystick.radius;
 		}
-
-		joystick_stick.style.transform = `translate(${x}px, ${y}px)`;
-		joystick.x = +(x / joystick.radius).toFixed(2);
-		joystick.y = +(-y / joystick.radius).toFixed(2);
+		const deadzone = 0.10;
+		const nx = x / joystick.radius;
+		const ny = -y / joystick.radius;
+		const magnitude = Math.hypot(nx, ny);
+		const adjusted = magnitude < deadzone ? 0 : Math.min(1, (magnitude - deadzone) / (1 - deadzone));
+		const angle = Math.atan2(ny, nx);
+		joystick.x = +(Math.cos(angle) * adjusted).toFixed(3);
+		joystick.y = +(Math.sin(angle) * adjusted).toFixed(3);
+		joystick_stick.style.transform = "translate(" + x + "px, " + y + "px)";
 	}
+
 	function resetStick() {
-		joystick_stick.style.transform = `translate(0px, 0px)`;
+		joystick_stick.style.transform = "translate(0px, 0px)";
 		joystick.x = 0;
 		joystick.y = 0;
 	}
+
 	joystick_base.addEventListener("pointerdown", (e) => {
-		dragging = true;
-	});
-	button_jump.addEventListener("pointerdown", (e) => {keys["Space"] = true});
-	window.addEventListener("pointermove", (e) => {
-		if (!dragging) return;
-
+		if (joystickPointerId !== null) return;
+		joystickPointerId = e.pointerId;
+		joystick_base.setPointerCapture?.(e.pointerId);
 		const rect = joystick_base.getBoundingClientRect();
-
-		const centerX = rect.left + rect.width / 2;
-		const centerY = rect.top + rect.height / 2;
-
-		const x = e.clientX - centerX;
-		const y = e.clientY - centerY;
-
-		updateStick(x, y);
+		updateStick(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+		e.preventDefault();
 	});
-	window.addEventListener("pointerup", () => {
-		dragging = false;
-		keys["Space"] = false;
+	joystick_base.addEventListener("pointermove", (e) => {
+		if (e.pointerId !== joystickPointerId) return;
+		const rect = joystick_base.getBoundingClientRect();
+		updateStick(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+		e.preventDefault();
+	});
+	function releaseJoystick(e) {
+		if (e.pointerId !== joystickPointerId) return;
+		joystickPointerId = null;
+		resetStick();
+	}
+	joystick_base.addEventListener("pointerup", releaseJoystick);
+	joystick_base.addEventListener("pointercancel", releaseJoystick);
+	joystick_base.addEventListener("lostpointercapture", () => {
+		joystickPointerId = null;
 		resetStick();
 	});
+
+	button_jump.addEventListener("pointerdown", (e) => {
+		if (jumpPointerId !== null) return;
+		jumpPointerId = e.pointerId;
+		keys["Space"] = true;
+		button_jump.setPointerCapture?.(e.pointerId);
+		e.preventDefault();
+	});
+	function releaseJump(e) {
+		if (e.pointerId !== jumpPointerId) return;
+		jumpPointerId = null;
+		keys["Space"] = false;
+	}
+	button_jump.addEventListener("pointerup", releaseJump);
+	button_jump.addEventListener("pointercancel", releaseJump);
+	button_jump.addEventListener("lostpointercapture", () => {
+		jumpPointerId = null;
+		keys["Space"] = false;
+	});
+
+	// Finger position is the aiming position on mobile.
+	function updateMobileAim(e) {
+		mouseX = e.clientX;
+		mouseY = e.clientY;
+	}
+	gameCanvas.addEventListener("pointerdown", updateMobileAim);
+	gameCanvas.addEventListener("pointermove", updateMobileAim);
 } else {
 	joystick_base.style.display = "none";
 	button_jump.style.display = "none";

@@ -61,6 +61,10 @@
           this.createObj(-25000, 0, 50000, 50000, "static", "block", "", true)
         );
         this.createObject(
+          "mapladder1",
+          this.createObj(-1000, -500, 100, 500, "static", "ladder", "", true)
+        );
+        this.createObject(
           "text",
           this.createText(
             "Here a spawn",
@@ -166,6 +170,7 @@
         Math.max(1, obj.height),
         {
           isStatic: obj.mode === "static" || obj.ismap,
+          isSensor: obj.type === "ladder",
           label: String(id),
           restitution: 0,
           friction: obj.friction || 0.05,
@@ -331,11 +336,20 @@
       this.updateNPCs();
 
       this.objects.forEach((obj) => {
-        if (obj.type !== "bullet" || !obj.body) return;
+        if (!obj.body) return;
 
-        const body = obj.body;
-        body.force.x -= this.engine.gravity.x * this.engine.gravity.scale * body.mass;
-        body.force.y -= this.engine.gravity.y * this.engine.gravity.scale * body.mass;
+        if (obj.type === "bullet") {
+          const body = obj.body;
+          body.force.x -= this.engine.gravity.x * this.engine.gravity.scale * body.mass;
+          body.force.y -= this.engine.gravity.y * this.engine.gravity.scale * body.mass;
+        }
+
+        if (obj.type === "player" && obj.climbing) {
+          // Matter.js has no per-body gravityScale, so cancel world gravity
+          // while the player is attached to a ladder.
+          obj.body.force.x -= this.engine.gravity.x * this.engine.gravity.scale * obj.body.mass;
+          obj.body.force.y -= this.engine.gravity.y * this.engine.gravity.scale * obj.body.mass;
+        }
       });
 
       Engine.update(this.engine, 1000 / 60);
@@ -376,16 +390,54 @@
       if (keys.KeyD) vx += player.speed;
       vx = Math.max(-player.speed * 5, Math.min(player.speed * 5, vx));
 
-      Body.setVelocity(player.body, {
-        x: vx,
-        y: player.body.velocity.y,
-      });
+      let onLadder = false;
+      for (const ladder of this.objects.values()) {
+        if (ladder.type !== "ladder") continue;
 
-      if (keys.Space && player.onGround) {
+        const a = player.body.bounds;
+        const b = ladder.body?.bounds;
+        if (
+          b &&
+          a.max.x > b.min.x &&
+          a.min.x < b.max.x &&
+          a.max.y > b.min.y &&
+          a.min.y < b.max.y
+        ) {
+          onLadder = true;
+          break;
+        }
+      }
+
+      if (onLadder && (keys.KeyW || keys.KeyS)) {
+        player.climbing = true;
+        const climbSpeed = player.speed * 6;
+        let vy = 0;
+        if (keys.KeyW) vy -= climbSpeed;
+        if (keys.KeyS) vy += climbSpeed;
+
         Body.setVelocity(player.body, {
-          x: player.body.velocity.x,
-          y: player.jumpPower,
+          x: vx * 0.35,
+          y: vy,
         });
+      } else if (player.climbing && onLadder) {
+        // Stay attached instead of falling when the player releases W/S.
+        Body.setVelocity(player.body, {
+          x: vx * 0.35,
+          y: 0,
+        });
+      } else {
+        player.climbing = false;
+        Body.setVelocity(player.body, {
+          x: vx,
+          y: player.body.velocity.y,
+        });
+
+        if (keys.Space && player.onGround) {
+          Body.setVelocity(player.body, {
+            x: player.body.velocity.x,
+            y: player.jumpPower,
+          });
+        }
       }
 
       player.selSlot = Math.max(

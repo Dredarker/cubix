@@ -298,6 +298,19 @@
 
     updatePhysics() {
       this.updateNPCs();
+
+      // Matter.js applies world gravity to every dynamic body. Cancel that
+      // force for bullets before each physics step so projectiles keep their
+      // velocity and fly in a straight line, while still participating in
+      // normal collision detection/response.
+      this.objects.forEach((obj) => {
+        if (obj.type !== "bullet" || !obj.body) return;
+
+        const body = obj.body;
+        body.force.x -= this.engine.gravity.x * this.engine.gravity.scale * body.mass;
+        body.force.y -= this.engine.gravity.y * this.engine.gravity.scale * body.mass;
+      });
+
       Engine.update(this.engine, 1000 / 60);
 
       this.objects.forEach((obj, id) => {

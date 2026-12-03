@@ -18,9 +18,6 @@
     constructor(config, options = {}) {
       this.config = config;
 
-      // The authoritative GameEngine can run either in the Node.js
-      // dedicated server or in the browser of a P2P host.
-      // Guests do not create an authoritative GameEngine.
       const runtime = options.runtime || (
         typeof window === "undefined"
           ? "dedicated-server"
@@ -41,18 +38,37 @@
       this.engine.positionIterations = 8;
       this.engine.velocityIterations = 6;
 
-      this.createObject(
-        "bottom",
-        this.createObj(-25000, 0, 50000, 50000, "static", "block", "", true)
-      );
-      this.createObject(
-        "text",
-        this.createText(
-          "Here a spawn",
-          "black",
-          this.createObj(12, -150, 0, 0, "none", "text", "", true)
-        )
-      );
+      if (this.environment.type === "dedicated-server") {
+        this.createObject(
+          "mapblock1",
+          this.createObj(-25000, 0, 50000, 50000, "static", "block", "", true)
+        );
+        this.createObject(
+          "mapblock2",
+          this.createObj(-1000, -500, 100, 500, "static", "ladder", "", true)
+        );
+        this.createObject(
+          "maptext1",
+          this.createText(
+            "Welcome to Hub!",
+            "black",
+            this.createObj(12, -150, 0, 0, "none", "text", "", true)
+          )
+        );
+      } else {
+        this.createObject(
+          "bottom",
+          this.createObj(-25000, 0, 50000, 50000, "static", "block", "", true)
+        );
+        this.createObject(
+          "text",
+          this.createText(
+            "Here a spawn",
+            "black",
+            this.createObj(12, -150, 0, 0, "none", "text", "", true)
+          )
+        );
+      }
 
       Events.on(this.engine, "collisionStart", (event) => {
         for (const pair of event.pairs) {

@@ -168,8 +168,8 @@
           isStatic: obj.mode === "static" || obj.ismap,
           label: String(id),
           restitution: 0,
-          friction: 0.05,
-          frictionAir: 0.01,
+          friction: obj.friction || 0.05,
+          frictionAir: obj.frictionAir || 0.01,
           inertia: Infinity,
         }
       );
@@ -449,8 +449,6 @@
           );
         }
       } else if (item === "pickaxe" && mouseDistance < range) {
-        // Remove the block directly under the cursor.
-        // Do not remove map geometry or the player itself.
         const targetX = player.x + player.width / 2 + mouseX;
         const targetY = player.y + player.height / 2 + mouseY;
         let targetId = null;

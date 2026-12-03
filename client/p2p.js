@@ -166,7 +166,8 @@
       this.onclose = null;
       this.onerror = null;
       this.game = new window.CubixGameEngine(
-        window.CUBIX_GAME_CONFIG || DEFAULT_GAME_CONFIG
+        window.CUBIX_GAME_CONFIG || DEFAULT_GAME_CONFIG,
+        { runtime: "p2p-host" }
       );
       this.hostId = "host_" + options.room.id;
       this.hostClient = { mouseX: 0, mouseY: 0, timeout: { chat: 0 } };

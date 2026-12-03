@@ -382,7 +382,7 @@
       bullet.damage = Number(options.dmg ?? 12);
       bullet.owner = options.owner ?? null;
       bullet.livetime = Number(options.livetime ?? 120);
-      bullet.bulletSpeed = Number(options.speed ?? 15);
+      bullet.bulletSpeed = Number(options.speed ?? 30);
 
       this.createObject(id, bullet);
 

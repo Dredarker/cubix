@@ -934,7 +934,13 @@ function update() {
 
 	sendtows({
 		type: "sync",
-		keys: isMobile ? {KeyA: joystick.x < -0.5, KeyD: joystick.x > 0.5, Space: keys["Space"]} : keys,
+		keys: isMobile ? {
+			KeyA: joystick.x < -0.5,
+			KeyD: joystick.x > 0.5,
+			KeyW: keys["KeyW"],
+			KeyS: keys["KeyS"],
+			Space: keys["Space"]
+		} : keys,
 		mouseX: mouseX-canvas.width/2,
 		mouseY: mouseY-canvas.height/2,
 		slot: myData.selSlot,

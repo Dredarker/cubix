@@ -299,10 +299,6 @@
     updatePhysics() {
       this.updateNPCs();
 
-      // Matter.js applies world gravity to every dynamic body. Cancel that
-      // force for bullets before each physics step so projectiles keep their
-      // velocity and fly in a straight line, while still participating in
-      // normal collision detection/response.
       this.objects.forEach((obj) => {
         if (obj.type !== "bullet" || !obj.body) return;
 
@@ -386,7 +382,6 @@
 
       this.createObject(id, bullet);
 
-      // Normalize the direction so the projectile always has the same speed.
       const length = Math.hypot(Number(vx) || 0, Number(vy) || 0);
       const directionX = length > 0 ? Number(vx) / length : 1;
       const directionY = length > 0 ? Number(vy) / length : 0;
@@ -419,7 +414,7 @@
             player.y + player.height / 2,
             mouseX / mouseDistance,
             mouseY / mouseDistance,
-            { dmg: 12, owner: id, livetime: 100, speed: 15 }
+            { dmg: 15, owner: id, livetime: 100, speed: 30 }
           );
         }
       } else if (item === "block" && mouseDistance < range) {

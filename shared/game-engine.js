@@ -15,8 +15,23 @@
   const { Engine, Bodies, Body, World, Events } = Matter;
 
   class CubixGameEngine {
-    constructor(config) {
+    constructor(config, options = {}) {
       this.config = config;
+
+      // The authoritative GameEngine can run either in the Node.js
+      // dedicated server or in the browser of a P2P host.
+      // Guests do not create an authoritative GameEngine.
+      const runtime = options.runtime || (
+        typeof window === "undefined"
+          ? "dedicated-server"
+          : "p2p-host"
+      );
+
+      this.environment = {
+        type: runtime,
+        browser: typeof window !== "undefined",
+        authoritative: runtime === "dedicated-server" || runtime === "p2p-host",
+      };
       this.objects = new Map();
       this.bodyToObject = new Map();
       this.engine = Engine.create({

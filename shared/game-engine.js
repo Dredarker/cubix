@@ -417,6 +417,27 @@
             { dmg: 15, owner: id, livetime: 100, speed: 30 }
           );
         }
+      } else if (item === "pickaxe" && mouseDistance < range) {
+        // Remove the block directly under the cursor.
+        // Do not remove map geometry or the player itself.
+        const targetX = player.x + player.width / 2 + mouseX;
+        const targetY = player.y + player.height / 2 + mouseY;
+        let targetId = null;
+
+        this.objects.forEach((obj, objectId) => {
+          if (
+            targetId === null &&
+            !obj.ismap &&
+            obj.type === "block" &&
+            this.posInObj(targetX, targetY, obj)
+          ) {
+            targetId = objectId;
+          }
+        });
+
+        if (targetId !== null) {
+          this.removeObject(targetId);
+        }
       } else if (item === "block" && mouseDistance < range) {
         const width = 50;
         const height = 50;

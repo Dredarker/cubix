@@ -45,12 +45,20 @@
         );
         this.createObject(
           "mapblock2",
-          this.createObj(-1000, -500, 100, 500, "static", "ladder", "", true)
+          this.createObj(-950, -500, 950, 100, "static", "block", "", true)
+        );
+        this.createObject(
+          "mapblock3",
+          this.createObj(-1000, -500, 50, 500, "static", "ladder", "", true)
+        );
+        this.createObject(
+          "mapblock4",
+          this.createObj(1000, -500, 50, 500, "static", "ladder", "", true)
         );
         this.createObject(
           "maptext1",
           this.createText(
-            "Welcome to Hub!",
+            "Welcome to Hub",
             "black",
             this.createObj(12, -150, 0, 0, "none", "text", "", true)
           )
@@ -61,13 +69,9 @@
           this.createObj(-25000, 0, 50000, 50000, "static", "block", "", true)
         );
         this.createObject(
-          "mapladder1",
-          this.createObj(-1000, -500, 100, 500, "static", "ladder", "", true)
-        );
-        this.createObject(
           "text",
           this.createText(
-            "Here a spawn",
+            config?.name,
             "black",
             this.createObj(12, -150, 0, 0, "none", "text", "", true)
           )

@@ -45,7 +45,7 @@
         );
         this.createObject(
           "mapblock2",
-          this.createObj(-950, -500, 950, 100, "static", "block", "", true)
+          this.createObj(-950, -500, 1900, 100, "static", "block", "", true)
         );
         this.createObject(
           "mapblock3",
@@ -71,7 +71,7 @@
         this.createObject(
           "text",
           this.createText(
-            config?.name,
+            "spawn lol",
             "black",
             this.createObj(12, -150, 0, 0, "none", "text", "", true)
           )

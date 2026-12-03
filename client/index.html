@@ -1142,15 +1142,16 @@ function addDedicatedServerToServerList(serverURL) {
 			if (!responejson.isCubixServer) {
 				serverDesc.textContent = "NOT CUBIX SERVER";
 				serverDesc.style.color = "red";
-				console.warn(`Server ${serverURL} is pinged, but not said that it cubix server`);
+				console.warn(`Server ${serverURL} is pinged, but not said that it's cubix server`);
 				return;
 			}
 			serverName.textContent = responejson.name;
 			serverDesc.textContent = `${responejson.playersOnline}/${responejson.maxPlayersCount} players`;
 		})
 		.catch((err) => {
-			console.error(`Server ${serverURL} is not found (offline/incorrect ping?)`);
-			serverDesc.textContent = "Unavailable to ping";
+			console.error(`Server ${serverURL} is not found`,err);
+			if (false) serverDesc.textContent = "Offline";
+			else serverDesc.textContent = "Unavailable to ping";
 			serverDesc.style.color = "red";
 		});
 	document.getElementById("dedicatedsServers").appendChild(serverHTML);

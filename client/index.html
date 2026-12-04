@@ -2,6 +2,7 @@
 <html>
 <head>
 	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 	<title>Cubix</title>
 	<style>
 		body {
@@ -237,9 +238,10 @@
 		<div id="joystick-base">
 			<div id="joystick-stick"></div>
 		</div>
-		<div id="button-jump">
-			<p class="colume" style="font-size: 128px">^</p>
+		<div id="button-jump" aria-label="Jump">
+			<p>↑</p>
 		</div>
+		<button id="mobile-chat-toggle" type="button" aria-label="Toggle chat">CHAT</button>
 		<div id="chat">
 			<div id="chatBox"></div>
 			<input id="chatInput"/>
@@ -376,6 +378,14 @@ const joystick = {
 const joystick_base = document.getElementById("joystick-base");
 const joystick_stick = document.getElementById("joystick-stick");
 const button_jump = document.getElementById("button-jump");
+let mobileChatOpen = false;
+const mobileChatToggle = document.getElementById("mobile-chat-toggle");
+mobileChatToggle.addEventListener("click", () => {
+	mobileChatOpen = !mobileChatOpen;
+	chat.style.display = mobileChatOpen ? "block" : "none";
+	mobileChatToggle.textContent = mobileChatOpen ? "×" : "CHAT";
+	if (mobileChatOpen) chatInput.focus();
+});
 if (isMobile) { //-------------------------------------for Mobile
 	let joystickPointerId = null;
 	let jumpPointerId = null;
@@ -459,6 +469,7 @@ if (isMobile) { //-------------------------------------for Mobile
 } else {
 	joystick_base.style.display = "none";
 	button_jump.style.display = "none";
+	mobileChatToggle.style.display = "none";
 } //----------------------Mobile step end
 
 let server = "";
@@ -924,7 +935,11 @@ function update() {
 		createCloud(false);
 	}
 
-	chat.style.bottom = isMobile ? -(chat.clientHeight+16)+"px" : -gameCanvas.height+"px";
+	if (isMobile) {
+		chat.style.bottom = mobileChatOpen ? "calc(env(safe-area-inset-bottom) + 12px)" : -(chat.clientHeight+16)+"px";
+	} else {
+		chat.style.bottom = -gameCanvas.height+"px";
+	}
 	//
 	let documentConsole = document.getElementById("console");
 	documentConsole.style.bottom = (-canvas.height)+"px";

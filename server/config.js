@@ -13,6 +13,8 @@ export let config = {
 		// use other collision model? (boolean)
 		useNewCollisionModel: true,
 	},
+	// Server-side JavaScript plugins (.cbp files in server/plugins/)
+	plugins: [],
 	timeout: {
 		chat: [3, 2, 10],
 	},

@@ -1,0 +1,23 @@
+/**
+ * Example Cubix dedicated-server plugin.
+ * Add "example.cbp" to config.plugins to enable it.
+ */
+module.exports = async function (api) {
+  api.log("Example plugin initialized");
+
+  api.on("player:join", ({ clientId, player }) => {
+    api.log(`${player?.nickname || "Player"} joined (id: ${clientId})`);
+  });
+
+  api.on("player:leave", ({ clientId, player }) => {
+    api.log(`${player?.nickname || "Player"} left (id: ${clientId})`);
+  });
+
+  api.on("chat", ({ player, text }) => {
+    // Inspect chat messages here.
+  });
+
+  api.on("tick", ({ frame }) => {
+    // Runs every game-loop frame. Keep handlers lightweight.
+  });
+};

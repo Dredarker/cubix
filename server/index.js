@@ -4,6 +4,8 @@ const path = require("path");
 const WebSocket = require("ws");
 const {v4: uuidv4} = require("uuid");
 const {config} = require("./config.js");
+const {loadPlugins} = require("./plugin-loader.js");
+const {EventEmitter} = require("events");
 const CubixGameEngine = require("../shared/game-engine.js");
 
 
@@ -14,6 +16,8 @@ const frameMs = 1000 / fps;
 const bannedIps = new Set([]);
 const clients = new Map();
 const game = new CubixGameEngine(config);
+const pluginEvents = new EventEmitter();
+let gameFrame = 0;
 const objects = game.objects;
 const bodyToObject = game.bodyToObject;
 const engine = game.engine;
@@ -84,6 +88,27 @@ const server = http.createServer((req, res) => {
   res.writeHead(404); res.end();
 });
 const wss = new WebSocket.Server({server});
+const pluginAPI = {
+  config,
+  game,
+  engine: game.engine,
+  objects: game.objects,
+  bodyToObject: game.bodyToObject,
+  clients,
+  server,
+  wss,
+  events: pluginEvents,
+  on: (eventName, handler) => pluginEvents.on(eventName, handler),
+  once: (eventName, handler) => pluginEvents.once(eventName, handler),
+  off: (eventName, handler) => pluginEvents.off(eventName, handler),
+  emit: (eventName, ...args) => pluginEvents.emit(eventName, ...args),
+  log: (...args) => console.log("[Plugin]", ...args),
+  createObject: (...args) => game.createObject(...args),
+  removeObject: (...args) => game.removeObject(...args),
+  createNPC: (...args) => game.createNPC(...args),
+  createBullet: (...args) => game.createBullet(...args),
+  sendMessage: (from, to, text) => msg(from, to, text),
+};
 console.log(`WebSocket server started on port ${PORT}`);
 const badwords = [];
 
@@ -260,7 +285,7 @@ function updateInfo(){info.playersOnline=[...clients.values()].filter(client=>cl
 async function logByDiscordWebhook(content){const url=process.env.logWebhook;if(!url)return;try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content})});if(!r.ok)console.error(`Got error after send webhook: ${r.status}`);}catch(e){console.error("Error to send webhook:",e);}}
 
 let frames=0,framestosync=3,optimizeSyncron=true,iferrorframestotryagain=0;
-function gameLoop(){frames++;if(optimizeSyncron){let n=0;objects.forEach(o=>{if(!o.ismap)n++;});framestosync=Math.floor(n/10)+1;}if(iferrorframestotryagain<=0){try{game.updatePhysics();}catch(err){iferrorframestotryagain=15*fps;msg("",clients,String(err));}}else iferrorframestotryagain--;if(frames%fps===0)updateInfo();if(frames%framestosync===0)server_sync();}
+function gameLoop(){frames++;gameFrame++;pluginEvents.emit("tick",{frame:gameFrame,game,objects,clients});if(optimizeSyncron){let n=0;objects.forEach(o=>{if(!o.ismap)n++;});framestosync=Math.floor(n/10)+1;}if(iferrorframestotryagain<=0){try{game.updatePhysics();}catch(err){iferrorframestotryagain=15*fps;msg("",clients,String(err));}}else iferrorframestotryagain--;if(frames%fps===0)updateInfo();if(frames%framestosync===0)server_sync();}
 setInterval(gameLoop,frameMs);
 console.log("The Matter.js physics engine was successfully initialized");
 setInterval(()=>{clients.forEach(c=>{if(c.timeout.chat>0)c.timeout.chat--;});},config.timeout.chat[1]*1000);
@@ -271,15 +296,25 @@ wss.on("connection",(ws,req)=>{
   const clientId=uuidv4().slice(0,16);clients.set(clientId,{ws,ip,nickname:"",joined:false,gamesynctimeout:0,timeout:{chat:0}});
   ws.on("message",message=>{
     const myclient=clients.get(clientId);let myobj=objects.get(clientId);let data;try{data=JSON.parse(message);}catch{return;}if(data.type==="p2p"){ws._p2pMode=true;clients.delete(clientId);handleP2PMessage(ws,data);return;}if(ws._p2pMode)return;
-    if(!myclient.joined){if(data.type!=="join")return ws.close(1102);let nickname=String(data.nickname||"");const search=`АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz1234567890!"№;%:?*()_+@#$^&-=.\\[]{}<>\`~`;nickname=[...nickname].filter(c=>search.includes(c)).join("");if(nickname.length<3||nickname.length>20)return ws.close();for(const c of clients.values())if(nickname===c.nickname)return ws.close();if(nickname==="Dreder"&&data.password===process.env.ownerpass)nickname+=" [✔]";myclient.nickname=nickname;const color=config.allowPlayerOutfit?data.color:config.player.colorDefault;game.addPlayer(clientId,nickname,color);myclient.joined=true;ws.send(JSON.stringify({type:"init",clientId,nickname}));msg("",clients,`${nickname} connected to game`);logByDiscordWebhook(`${nickname} connected to game`);sendMap(ws);return;}
+    if(!myclient.joined){if(data.type!=="join")return ws.close(1102);let nickname=String(data.nickname||"");const search=`АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz1234567890!"№;%:?*()_+@#$^&-=.\\[]{}<>\`~`;nickname=[...nickname].filter(c=>search.includes(c)).join("");if(nickname.length<3||nickname.length>20)return ws.close();for(const c of clients.values())if(nickname===c.nickname)return ws.close();if(nickname==="Dreder"&&data.password===process.env.ownerpass)nickname+=" [✔]";myclient.nickname=nickname;const color=config.allowPlayerOutfit?data.color:config.player.colorDefault;game.addPlayer(clientId,nickname,color);myclient.joined=true;pluginEvents.emit("player:join",{clientId,player:objects.get(clientId),client:myclient,ws});ws.send(JSON.stringify({type:"init",clientId,nickname}));msg("",clients,`${nickname} connected to game`);logByDiscordWebhook(`${nickname} connected to game`);sendMap(ws);return;}
     if(data.type==="sync"&&myobj?.body){game.handleSync(clientId,data,myclient);myclient.gamesynctimeout=0;}
-    if(data.type==="msg"){let str=String(data.text||"");if(str.length>250)return ws.close(1102);if(myclient.timeout.chat>=config.timeout.chat[0])return;myclient.timeout.chat++;for(const f of badwords)str=str.replace(new RegExp(f,"ig"),"***");msg(myclient.nickname,clients,str);logByDiscordWebhook(`${myclient.nickname}: ${str}`);}
+    if(data.type==="msg"){let str=String(data.text||"");if(str.length>250)return ws.close(1102);if(myclient.timeout.chat>=config.timeout.chat[0])return;myclient.timeout.chat++;for(const f of badwords)str=str.replace(new RegExp(f,"ig"),"***");pluginEvents.emit("chat",{clientId,player:objects.get(clientId),client:myclient,text:str,ws});msg(myclient.nickname,clients,str);logByDiscordWebhook(`${myclient.nickname}: ${str}`);}
     if(data.type==="getclients")ws.send(JSON.stringify({type:"getclients",text:[...clients.values()].map(c=>c.nickname)}));
     if(data.type==="console"){if(data.password!==process.env.console_password)return ws.terminate();let result;try{result=eval(data.msg);try{result=JSON.stringify(result);}catch{result=String(result);}}catch(err){result=String(err);}ws.send(JSON.stringify({type:"console",text:result}));logByDiscordWebhook(`${myclient.nickname} executed "${data.msg}"; result ${result}`);}
     if(data.type==="interact_LMB"&&myobj){game.interact(clientId,myclient);}
   });
-  ws.on("close",()=>{cleanupP2PConnection(ws);const c=clients.get(clientId);if(c?.joined){msg("",clients,`${c.nickname} disconnected from game`);logByDiscordWebhook(`${c.nickname} disconnected from game`);}game.removePlayer(clientId);clients.delete(clientId);});
+  ws.on("close",()=>{cleanupP2PConnection(ws);const c=clients.get(clientId);if(c?.joined){pluginEvents.emit("player:leave",{clientId,player:objects.get(clientId),client:c,ws});msg("",clients,`${c.nickname} disconnected from game`);logByDiscordWebhook(`${c.nickname} disconnected from game`);}game.removePlayer(clientId);clients.delete(clientId);});
   ws.on("error",err=>console.error(`Error (${clientId}, ${ip}):`,err));
 });
-server.listen(PORT,()=>console.log("HTTPS server started on port ",PORT));
+async function initializeServer() {
+  const loadedPlugins = await loadPlugins(config.plugins || [], pluginAPI);
+  pluginEvents.emit("server:ready", {server, game, loadedPlugins});
+  server.listen(PORT,()=>console.log("HTTPS server started on port ",PORT));
+  console.log(`[Plugins] ${loadedPlugins.length} plugin(s) initialized`);
+}
+
+initializeServer().catch(error => {
+  console.error("[Plugins] Server initialization failed:", error);
+  process.exit(1);
+});
 process.on("SIGTERM",()=>{msg("",clients,"WARNING: Server is updated. Everyone will be kicked in 20 seconds.");setTimeout(()=>{clients.forEach(c=>c.ws.close(1104));server.close(()=>console.log("Server is closed"));},20000);});

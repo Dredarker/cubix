@@ -5,8 +5,13 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 	<title>Cubix</title>
 	<style>
+		html,
 		body {
-			margin: 0px;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+			overscroll-behavior: none;
 		}
 		canvas {
 			background: #ffffff;
@@ -16,6 +21,7 @@
 			top: 0px;
 			left: 0px;
 			z-index: 0;
+			touch-action: none;
 		}
 		#chat {
 			word-wrap: break-word;
@@ -193,39 +199,168 @@
 
 		#joystick-base {
 			position: fixed;
-			left: 40px;
-			bottom: 40px;
+			box-sizing: border-box;
+			left: max(20px, env(safe-area-inset-left));
+			bottom: max(20px, env(safe-area-inset-bottom));
 
-			width: 160px;
-			height: 160px;
+			width: clamp(112px, 20vw, 160px);
+			height: clamp(112px, 20vw, 160px);
 
 			border-radius: 50%;
 			background: #77777777;
 			border: #404040 solid 4px;
+			touch-action: none;
 		}
 		#joystick-stick {
 			position: absolute;
 
-			width: 70px;
-			height: 70px;
+			width: 44%;
+			height: 44%;
 
-			left: 45px;
-			top: 45px;
+			left: 28%;
+			top: 28%;
 
 			border-radius: 50%;
 			background: #999999;
+			pointer-events: none;
 		}
 		#button-jump {
 			position: fixed;
-			right: 40px;
-			bottom: 40px;
+			box-sizing: border-box;
+			right: max(20px, env(safe-area-inset-right));
+			bottom: max(20px, env(safe-area-inset-bottom));
 
-			width: 160px;
-			height: 160px;
+			width: clamp(112px, 20vw, 160px);
+			height: clamp(112px, 20vw, 160px);
 
 			border-radius: 50%;
 			background: #77777777;
 			border: #404040 solid 4px;
+			touch-action: none;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			user-select: none;
+		}
+		#button-jump p {
+			margin: 0;
+			font-size: clamp(32px, 8vw, 48px);
+		}
+		#mobile-chat-toggle {
+			position: fixed;
+			left: max(12px, env(safe-area-inset-left));
+			top: max(12px, env(safe-area-inset-top));
+			z-index: 20;
+			min-width: 64px;
+			height: 36px;
+			border: #404040 solid 2px;
+			background: #777777cc;
+			color: white;
+			touch-action: manipulation;
+		}
+
+		@media (max-width: 900px), (pointer: coarse) {
+			#menu {
+				box-sizing: border-box;
+				width: calc(100vw - 24px) !important;
+				height: calc(100dvh - 24px) !important;
+				max-height: calc(100dvh - 24px);
+				left: 12px !important;
+				top: 12px !important;
+				overflow-y: auto;
+				overflow-x: hidden;
+				padding: 12px;
+			}
+			#menu > span {
+				display: flex !important;
+				flex-direction: column;
+				align-items: stretch !important;
+				width: 100%;
+			}
+			#menu .colume {
+				margin: 12px;
+			}
+			#serverlist,
+			.serverLine {
+				width: min(300px, calc(100vw - 64px));
+			}
+			#inventory {
+				margin: 8px;
+				max-width: calc(100vw - 184px);
+				overflow-x: auto;
+			}
+			#chat {
+				box-sizing: border-box;
+				width: calc(100vw - 24px);
+				max-width: 500px;
+				height: min(300px, calc(100dvh - 160px));
+				margin: 12px;
+				left: 0;
+			}
+			#chatBox {
+				box-sizing: border-box;
+				height: calc(100% - 36px);
+			}
+			#chatInput {
+				box-sizing: border-box;
+				width: 100%;
+				height: 36px;
+			}
+			#p2pModalPanel {
+				width: calc(100vw - 24px);
+				max-height: calc(100dvh - 24px);
+				overflow-y: auto;
+				padding: 16px;
+			}
+			#errorPage {
+				box-sizing: border-box;
+				width: calc(100vw - 24px) !important;
+				max-height: calc(100dvh - 24px);
+				left: 12px !important;
+				top: 12px !important;
+				padding: 16px !important;
+				overflow-y: auto;
+			}
+		}
+
+		@media (orientation: landscape) and (max-height: 600px) {
+			#menu {
+				overflow-y: auto;
+			}
+			#menu #title,
+			#menu #version {
+				display: none;
+			}
+			#menu > span {
+				flex-direction: row !important;
+				align-items: flex-start !important;
+				justify-content: center;
+			}
+			#menu .colume {
+				margin: 8px;
+			}
+			#menu #title {
+				font-size: 36px;
+			}
+			#menu #controlEdit {
+				display: none;
+			}
+			#joystick-base,
+			#button-jump {
+				width: clamp(88px, 26vh, 112px);
+				height: clamp(88px, 26vh, 112px);
+			}
+			#joystick-base {
+				left: max(12px, env(safe-area-inset-left));
+				bottom: max(12px, env(safe-area-inset-bottom));
+			}
+			#button-jump {
+				right: max(12px, env(safe-area-inset-right));
+				bottom: max(12px, env(safe-area-inset-bottom));
+			}
+			#chat {
+				height: min(220px, calc(100dvh - 80px));
+			}
 		}
   </style>
 </head>
@@ -366,7 +501,17 @@ for (let child of document.getElementById("controlEdit").children) {
 }
 
 let platform = getUserAgent();
-let isMobile = (platform == "Android" || platform == "iOS");
+const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
+const narrowScreenQuery = window.matchMedia("(max-width: 900px)");
+const shortLandscapeQuery = window.matchMedia("(orientation: landscape) and (max-height: 600px)");
+function detectMobile() {
+	return platform == "Android" ||
+		platform == "iOS" ||
+		coarsePointerQuery.matches ||
+		narrowScreenQuery.matches ||
+		shortLandscapeQuery.matches;
+}
+let isMobile = detectMobile();
 
 let keys = {};
 const joystick = {
@@ -386,12 +531,60 @@ mobileChatToggle.addEventListener("click", () => {
 	mobileChatToggle.textContent = mobileChatOpen ? "×" : "CHAT";
 	if (mobileChatOpen) chatInput.focus();
 });
-if (isMobile) { //-------------------------------------for Mobile
-	let joystickPointerId = null;
-	let jumpPointerId = null;
-	joystick.radius = 70;
+function applyMobileLayout() {
+	if (isMobile) {
+		joystick_base.style.display = "";
+		button_jump.style.display = "";
+		mobileChatToggle.style.display = "";
+		if (!mobileChatOpen) chat.style.display = "none";
+		chat.style.bottom = "calc(env(safe-area-inset-bottom) + 12px)";
+	} else {
+		joystick_base.style.display = "none";
+		button_jump.style.display = "none";
+		mobileChatToggle.style.display = "none";
+		chat.style.display = "";
+		mobileChatOpen = false;
+		mobileChatToggle.textContent = "CHAT";
+	}
+	const baseSize = joystick_base.getBoundingClientRect().width;
+	joystick.radius = Math.max(38, baseSize * 0.44);
+	resizeMenu();
+}
 
-	function updateStick(x, y) {
+function resizeMenu() {
+	const viewportWidth = window.innerWidth;
+	const viewportHeight = window.innerHeight;
+	if (isMobile) {
+		menu.style.width = Math.max(0, viewportWidth - 24) + "px";
+		menu.style.height = Math.max(0, viewportHeight - 24) + "px";
+		menu.style.left = "12px";
+		menu.style.top = "12px";
+		errorPage.style.width = Math.max(0, viewportWidth - 24) + "px";
+		errorPage.style.left = "12px";
+		errorPage.style.top = "12px";
+	} else {
+		menu.style.width = "1200px";
+		menu.style.height = "550px";
+		menu.style.left = (viewportWidth/2 - 600)+"px";
+		menu.style.top = (viewportHeight/2 - 275)+"px";
+		errorPage.style.width = "400px";
+	}
+}
+
+function refreshMobileMode() {
+	isMobile = detectMobile();
+	applyMobileLayout();
+}
+
+coarsePointerQuery.addEventListener?.("change", refreshMobileMode);
+narrowScreenQuery.addEventListener?.("change", refreshMobileMode);
+shortLandscapeQuery.addEventListener?.("change", refreshMobileMode);
+window.addEventListener("resize", refreshMobileMode);
+
+let joystickPointerId = null;
+let jumpPointerId = null;
+
+function updateStick(x, y) {
 		const distance = Math.hypot(x, y);
 		if (distance > joystick.radius) {
 			x = (x / distance) * joystick.radius;
@@ -406,71 +599,66 @@ if (isMobile) { //-------------------------------------for Mobile
 		joystick.x = +(Math.cos(angle) * adjusted).toFixed(3);
 		joystick.y = +(Math.sin(angle) * adjusted).toFixed(3);
 		joystick_stick.style.transform = "translate(" + x + "px, " + y + "px)";
-	}
+}
 
-	function resetStick() {
+function resetStick() {
 		joystick_stick.style.transform = "translate(0px, 0px)";
 		joystick.x = 0;
 		joystick.y = 0;
-	}
+}
 
-	joystick_base.addEventListener("pointerdown", (e) => {
+joystick_base.addEventListener("pointerdown", (e) => {
 		if (joystickPointerId !== null) return;
 		joystickPointerId = e.pointerId;
 		joystick_base.setPointerCapture?.(e.pointerId);
 		const rect = joystick_base.getBoundingClientRect();
 		updateStick(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
 		e.preventDefault();
-	});
-	joystick_base.addEventListener("pointermove", (e) => {
+});
+joystick_base.addEventListener("pointermove", (e) => {
 		if (e.pointerId !== joystickPointerId) return;
 		const rect = joystick_base.getBoundingClientRect();
 		updateStick(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
 		e.preventDefault();
-	});
-	function releaseJoystick(e) {
+});
+function releaseJoystick(e) {
 		if (e.pointerId !== joystickPointerId) return;
 		joystickPointerId = null;
 		resetStick();
-	}
-	joystick_base.addEventListener("pointerup", releaseJoystick);
-	joystick_base.addEventListener("pointercancel", releaseJoystick);
-	joystick_base.addEventListener("lostpointercapture", () => {
+}
+joystick_base.addEventListener("pointerup", releaseJoystick);
+joystick_base.addEventListener("pointercancel", releaseJoystick);
+joystick_base.addEventListener("lostpointercapture", () => {
 		joystickPointerId = null;
 		resetStick();
-	});
+});
 
-	button_jump.addEventListener("pointerdown", (e) => {
+button_jump.addEventListener("pointerdown", (e) => {
 		if (jumpPointerId !== null) return;
 		jumpPointerId = e.pointerId;
 		keys["Space"] = true;
 		button_jump.setPointerCapture?.(e.pointerId);
 		e.preventDefault();
-	});
-	function releaseJump(e) {
+});
+function releaseJump(e) {
 		if (e.pointerId !== jumpPointerId) return;
 		jumpPointerId = null;
 		keys["Space"] = false;
-	}
-	button_jump.addEventListener("pointerup", releaseJump);
-	button_jump.addEventListener("pointercancel", releaseJump);
-	button_jump.addEventListener("lostpointercapture", () => {
+}
+button_jump.addEventListener("pointerup", releaseJump);
+button_jump.addEventListener("pointercancel", releaseJump);
+button_jump.addEventListener("lostpointercapture", () => {
 		jumpPointerId = null;
 		keys["Space"] = false;
-	});
+});
 
-	// Finger position is the aiming position on mobile.
-	function updateMobileAim(e) {
+// Finger position is the aiming position on mobile.
+function updateMobileAim(e) {
 		mouseX = e.clientX;
 		mouseY = e.clientY;
-	}
-	gameCanvas.addEventListener("pointerdown", updateMobileAim);
-	gameCanvas.addEventListener("pointermove", updateMobileAim);
-} else {
-	joystick_base.style.display = "none";
-	button_jump.style.display = "none";
-	mobileChatToggle.style.display = "none";
-} //----------------------Mobile step end
+}
+gameCanvas.addEventListener("pointerdown", updateMobileAim);
+gameCanvas.addEventListener("pointermove", updateMobileAim);
 
 let server = "";
 let ws = null;
@@ -485,10 +673,7 @@ version.innerHTML = "v"+gameVersion.join(".");
 
 game.style.display = "none";
 document.getElementById("console").style.display = "none";
-menu.style.width = "1200px";
-menu.style.height = "550px";
-menu.style.left = (document.documentElement.clientWidth/2 - parseInt(menu.style.width)/2)+"px";
-menu.style.top = (document.documentElement.clientHeight/2 - parseInt(menu.style.height)/2)+"px";
+applyMobileLayout();
 
 errorPage.style.display = "none";
 errorPage.style.width = "400px";
@@ -826,7 +1011,9 @@ function messageToConsole(text, color = "white") {
 
 function updateInventory(inv, invsize) {
 	let htmlinv = document.querySelector("#inventory");
-	let f = isMobile ? (60+48)+"px" : -document.documentElement.clientHeight+"px";
+	let f = isMobile
+		? "calc(max(20px, env(safe-area-inset-bottom)) + 124px)"
+		: -document.documentElement.clientHeight+"px";
 	htmlinv.replaceChildren();
 	htmlinv.style.bottom = f;
 	for (let i = 0; i < invsize; i++) {
@@ -912,8 +1099,8 @@ function createCloud(isInit) {
 function update() {
 	myframes++;
 	fbss++;
-	canvas.width = document.documentElement.clientWidth;
-	canvas.height = document.documentElement.clientHeight;
+	canvas.width = window.innerWidth;
+	canvas.height = window.innerHeight;
 	
 	particles.forEach((particle, id) => {
 		visx = (particle.x-camera.x)*particle.paralax;
@@ -1101,9 +1288,10 @@ function draw() {
 
 	ctx.fillStyle = "#77777780";
 	if (isMobile) {
-		ctx.fillRect(canvas.width-8, 8, -300, 24);
+		const healthWidth = Math.min(300, canvas.width - 16);
+		ctx.fillRect(canvas.width-8, 8, -healthWidth, 24);
 		ctx.fillStyle = "red";
-		ctx.fillRect(canvas.width-8, 8, Math.max(0, myData.health)*(-3), 24);
+		ctx.fillRect(canvas.width-8, 8, -(healthWidth * Math.max(0, Math.min(100, myData.health)) / 100), 24);
 		drawText("Health", canvas.width-10, 8+12, "white", "24px arial", "right", "middle");
 	} else {
 		ctx.fillRect(canvas.width-8, canvas.height-112, -300, 24);
